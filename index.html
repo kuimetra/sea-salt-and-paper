@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#111113">
+  <title>sea salt &amp; paper</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:wght@500;700;900&display=swap">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1 class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="badge" width="64" height="64" rx="14"/><polygon points="32,9 32,39 15,39" fill="#f4f6f8"/><polygon points="32,9 49,39 32,39" fill="#c3ced9"/><polygon points="7,36 32,44 19,53" fill="#dfe6ec"/><polygon points="57,36 32,44 45,53" fill="#aebccb"/><polygon points="7,36 57,36 32,44" fill="#ffffff"/><polygon points="19,53 32,44 45,53" fill="#cdd7e0"/></svg>Sea Salt &amp; Paper</h1>
+    <div id="status"></div>
+    <button id="tabCards">Cards</button>
+    <nav id="menu">
+      <button id="tabLog">Log</button>
+      <button id="rulesBtn">Rules</button>
+      <button id="newBtn">New game</button>
+    </nav>
+    <button id="themeBtn"></button>
+    <button id="menuBtn" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </header>
+
+  <div id="layout">
+    <main>
+      <div id="opponents"></div>
+      <div id="table">
+        <div id="centre"></div>
+        <div id="last"></div>
+        <div id="prompt"></div>
+      </div>
+      <div id="me"></div>
+    </main>
+
+    <aside id="drawer" hidden>
+      <section id="guideBox"><h2>Cards</h2><div id="guide"></div></section>
+      <section id="logBox"><h2>Log</h2><ol id="log"></ol></section>
+    </aside>
+  </div>
+
+  <dialog id="modal"></dialog>
+
+  <script src="cards.js"></script>
+  <script src="engine.js"></script>
+  <script src="model.js"></script>
+  <script src="ai.js"></script>
+  <script src="toggle.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

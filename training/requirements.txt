@@ -1,0 +1,4 @@
+jax
+numba
+numpy
+optax

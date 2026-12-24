@@ -1,0 +1,431 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root {
+  /* Navy, white and card colours taken from the rules sheet. */
+  --bg: #e4eef6; --surface: #fff; --ink: #164877; --muted: #5d7f9f; --line: #cbdbe9; --accent: #e87a3a;
+  /* Card width follows the window height so the table fits without scrolling. */
+  --card: 96px; /* replaced by fit() in ui.js */
+  --pile: min(var(--card), (100vw - 50px) / 4);
+}
+body { margin: 0; height: 100vh; min-height: 560px; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 500 14px/1.4 Mulish, "Trebuchet MS", sans-serif; }
+
+header { display: flex; align-items: center; gap: 4px; padding: 6px 16px; background: var(--ink); color: #fff; }
+header h1 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
+#status { flex: 1; text-align: right; margin-right: 12px; opacity: .85; }
+button { font: inherit; font-weight: 600; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: .4; cursor: default; }
+button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+header button { border-color: #ffffff55; background: none; color: #fff; }
+
+#layout { flex: 1; min-height: 0; display: flex; }
+.seat, .card { --mini: calc(var(--card) * .64); }
+#opponents .row { --mini: calc(var(--card) * .64); }
+main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 8px 12px; }
+
+/* One card style for both opponents and you; the active player is outlined. */
+.seat { padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.seat.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.seat h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 4px; font-size: 14px; }
+.seat h3 span + span { font-weight: 400; color: var(--muted); }
+.meter { height: 3px; margin-bottom: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.meter div { height: 100%; background: var(--accent); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.label { font-size: 11px; color: var(--muted); }
+
+#opponents { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+#opponents .row { justify-content: center; min-height: calc(var(--mini) * 1.4); }
+#opponents .label.played { margin-left: 10px; }
+
+#table { flex: 1; justify-content: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#centre { display: flex; justify-content: center; gap: 24px; }
+.stack { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#last { min-height: 18px; font-size: 12px; color: var(--muted); text-align: center; }
+#prompt { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; min-height: 36px; font-weight: 600; text-align: center; }
+
+#me .row { justify-content: center; }
+.mine { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; }
+.played-group { max-width: 35%; padding-right: 14px; border-right: 1px solid var(--line); }
+#me .row.hand { min-width: 0; margin: 0; flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; gap: 6px; min-height: calc(var(--card) * 1.4 + 18px); padding: 12px 4px 4px; }
+.chip { padding: 1px 9px; border-radius: 99px; font-size: 12px; background: var(--bg); color: var(--muted); }
+.chip.big { font-weight: 700; color: var(--ink); }
+.chip.ready { background: var(--accent); color: #fff; }
+
+.card { position: relative; flex: none; width: var(--card); height: calc(var(--card) * 1.45); border-radius: 10px; box-shadow: 0 3px 8px #16487740; user-select: none; }
+.card .face { display: block; width: 100%; height: 100%; font-family: Mulish, "Trebuchet MS", sans-serif; }
+.card.small { width: var(--mini); height: calc(var(--mini) * 1.45); border-radius: 6px; }
+.card.click { cursor: pointer; transition: transform .1s; }
+.card.click:hover { transform: translateY(-4px); }
+.card.selected { outline: 3px solid var(--accent); transform: translateY(-8px); }
+.card.pair::after { content: "DUO"; position: absolute; top: -8px; right: -3px; padding: 0 5px; border-radius: 8px; background: var(--accent); color: #fff; font: 800 9px/1.6 system-ui; }
+.card.back { display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900; color: #5a4528; }
+.card.empty { display: flex; align-items: center; justify-content: center; background: none; border: 2px dashed var(--muted); box-shadow: none; color: var(--muted); }
+.card.small.back { width: calc(var(--mini) * .6); height: calc(var(--mini) * .9); border-radius: 4px; }
+/* The svg is square-cornered; its white border is as round as the card. */
+.card.back .face { position: absolute; inset: 0; border-radius: inherit; }
+
+.c-darkblue { --c: #265d99; }  .c-lightblue { --c: #43b5c8; }
+.c-black { --c: #000; }        .c-yellow { --c: #ebb800; }
+.c-lightgreen { --c: #8fc884; } .c-white { --c: #527d8a; }
+.c-purple { --c: #a994c8; }    .c-lightgrey { --c: #888d8f; }
+.c-lightorange { --c: #f0ae7b; } .c-lightpink { --c: #e98faa; }
+.c-orange { --c: #e87a3a; }
+.swatch { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--c); color: #fff; }
+.swatch .sign { width: 18px; height: 18px; }
+#guide .entry b { text-transform: capitalize; }
+
+#drawer { flex: none; width: 270px; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 8px 0; }
+#drawer section { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+#drawer h2 { margin: 0; font-size: 15px; }
+header button.on { background: #fff; color: var(--ink); }
+#drawer #guide h2 { margin: 10px 0 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--muted); }
+.entry { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 3px 6px; border-radius: 8px; }
+.entry > svg { width: 26px; height: 26px; }
+.entry b { display: block; font-size: 13px; }
+.entry small { display: block; font-size: 10px; line-height: 1.25; color: var(--muted); }
+.entry em { font-style: normal; font-weight: 700; text-align: right; }
+.entry u { display: block; font-size: 10px; text-decoration: none; color: var(--accent); }
+.entry.have { background: #fdebdd; }
+#log { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }
+#log li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+
+dialog { max-width: min(700px, 94vw); padding: 22px; border: 0; border-radius: 14px; color: var(--ink); box-shadow: 0 14px 50px #0004; }
+dialog::backdrop { background: #16487799; }
+dialog h2 { margin-top: 0; font-weight: 500; }
+dialog .row { justify-content: center; margin: 12px 0; }
+dialog .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+table { width: 100%; border-collapse: collapse; }
+td, th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+
+@media (max-width: 640px) {
+  body { height: auto; }
+  header h1, #status { display: none; }
+  #opponents { grid-auto-flow: row; }
+  #layout { flex-direction: column; }
+  #drawer { width: auto; padding: 8px; }
+}
+
+/* ========== Graphite look, and a layout that gives the cards more room ========== */
+body { --font: 'Avenir Next', Avenir, BlinkMacSystemFont, sans-serif; --head: var(--font);
+  --bg: #111113; --bar: #111113; --surface: #1c1c1f; --soft: #2a2a2e; --line: #2e2e33; --ink: #f2f2f4; --muted: #8e8e93;
+  --accent: #4c9dff; --button: #f2f2f4; --button-ink: #111113; --lift: none;
+  --card-shadow: 0 12px 30px #0009;
+  --veil: #000a; --icon: grayscale(1) invert(1) brightness(1.4); }
+body { font-family: var(--font); font-weight: 400; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+header { gap: 2px; padding: 10px 22px; background: var(--bar); color: var(--ink); border-bottom: 1px solid var(--line); }
+header h1 { margin-right: 22px; font-family: var(--head); font-size: 19px; font-weight: 600; letter-spacing: -.01em; text-transform: none; }
+#status { color: var(--muted); font-size: 13px; opacity: 1; }
+header button { border: 0; border-radius: 99px; background: none; color: var(--ink); font-size: 13px; font-weight: 500; padding: 6px 12px; }
+header button:hover:not(:disabled), header button.on { background: var(--soft); color: var(--ink); }
+
+main { gap: 8px; padding: 14px 18px 16px; }
+.seat { padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--lift); }
+.seat.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--lift); }
+.seat h3 { margin-bottom: 8px; font-family: var(--head); font-size: 15px; font-weight: 600; }
+.seat h3 span + span { font-family: var(--font); font-size: 13px; }
+.meter { height: 2px; }
+.meter div { background: var(--accent); }
+.label { font-size: 11px; font-weight: 500; letter-spacing: .02em; color: var(--muted); }
+.chip, .chip.big { padding: 2px 11px; background: var(--soft); color: var(--ink); font-weight: 500; }
+.chip.ready { background: var(--accent); color: #fff; }
+
+#centre { gap: 36px; }
+.mine { margin-top: 0; }
+.played-group { border-color: var(--line); }
+#me .row.hand { gap: 0; padding: 14px 6px 4px; min-height: calc(var(--card) * 1.45 + 20px); }
+/* Not the margin: fit() in ui.js measures it. */
+.hand .card { transition: transform .18s ease; }
+.hand .card + .card { margin-left: calc(var(--card) * .05); }
+.hand .card.click:hover { transform: translateY(-8px); }
+.hand .card.selected { transform: translateY(-12px); }
+
+.card { border-radius: calc(var(--card) * .09); box-shadow: var(--card-shadow); }
+.card.small { border-radius: 7px; }
+.card.click:hover { transform: translateY(-5px); }
+.card.selected { outline: 3px solid var(--accent); outline-offset: 2px; }
+.card.pair::after { background: var(--accent); font: 600 9px/1.7 var(--font); letter-spacing: .06em; }
+.card.back { font-family: var(--head); font-weight: 500; font-size: calc(var(--card) * .2); }
+.card.empty { border: 1px dashed var(--line); font-size: 13px; }
+
+#last { color: var(--muted); }
+#prompt { font-size: 15px; font-weight: 500; }
+button { font-weight: 500; border-color: var(--line); background: var(--surface); color: var(--ink); }
+#prompt button, dialog button { padding: 8px 22px; border-radius: 99px; }
+button.primary { background: var(--button); border-color: var(--button); color: var(--button-ink); }
+
+#drawer { padding: 14px 14px 16px 0; }
+#drawer section { background: var(--surface); border-color: var(--line); border-radius: 18px; }
+#drawer h2 { font-family: var(--head); font-weight: 600; }
+.entry.have { background: var(--soft); }
+.entry > svg { filter: var(--icon); }
+.entry u { color: var(--accent); }
+
+dialog { padding: 30px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 30px 80px #0003; }
+dialog::backdrop { background: var(--veil); backdrop-filter: blur(10px); }
+dialog h2 { font-family: var(--head); font-weight: 600; letter-spacing: -.01em; }
+td, th { border-color: var(--line); }
+
+/* The side column has a fixed card size, so it never limits the size of your cards. */
+#opponents .row, #opponents .card { --mini: clamp(32px, 5vh, 52px); }
+#opponents .row { justify-content: center; align-content: center; min-height: 0; }
+#opponents .card.small.back { width: calc(var(--mini) * .7); height: var(--mini); }
+#opponents .card.back + .card.back { margin-left: -12px; }
+.mine .card { --mini: calc(var(--card) * .46); }
+
+/* ---------- wide screens: opponents down the side, so the cards get the height ---------- */
+@media (min-width: 900px) {
+  main { display: grid; grid-template-columns: clamp(230px, 20%, 330px) minmax(0, 1fr); grid-template-rows: minmax(min-content, 1fr) auto; column-gap: 14px; }
+  #opponents { grid-column: 1; grid-row: 1 / 3; grid-auto-flow: row; grid-auto-rows: minmax(min-content, 1fr); gap: 14px; padding-top: 6px; }
+  #opponents .seat { display: flex; flex-direction: column; }
+  #opponents .seat .row { flex: 1; }
+  #table { grid-column: 2; grid-row: 1; }
+  #me { grid-column: 2; grid-row: 2; min-width: 0; }
+}
+#opponents .card.small:not(.back) + .card.small:not(.back) { margin-left: -9px; }
+/* A long hand overlaps more instead of shrinking everything. */
+.hand:has(.card:nth-child(6)) .card + .card { margin-left: calc(var(--card) * -.3); }
+.hand:has(.card:nth-child(9)) .card + .card { margin-left: calc(var(--card) * -.45); }
+
+/* The cards' white border is softened so it does not glare on black. */
+.card .face { filter: brightness(.93); }
+
+/* Keyboard hints */
+.keyboard button[data-hot]::after, .keyboard button[data-enter]::after { display: inline-block; min-width: 18px; margin-left: 8px; padding: 0 5px; border-radius: 5px; border: 1px solid currentColor; font-size: 10px; line-height: 16px; opacity: .55; content: attr(data-hot); text-transform: uppercase; }
+.keyboard button[data-enter]::after { content: "⏎"; }
+.rules .signature { margin: 26px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
+dialog:focus { outline: none; }
+
+/* Rules */
+dialog.rules { width: min(880px, 94vw); max-width: none; max-height: 90vh; padding-bottom: 0; }
+.rules .lead { margin: -6px 0 0; color: var(--muted); font-size: 15px; }
+.rules h3 { margin: 26px 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.grid.three { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-bottom: 10px; }
+.tile { position: relative; padding: 14px 16px; border-radius: 16px; background: var(--soft); }
+.tile b { display: block; font-size: 14px; font-weight: 600; }
+.tile p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.tile > em { position: absolute; top: 12px; right: 12px; padding: 1px 9px; border-radius: 99px; background: var(--surface); font-size: 11px; font-style: normal; font-weight: 600; }
+.syms { display: flex; align-items: center; gap: 8px; min-height: 52px; margin-bottom: 8px; }
+.syms i { font-style: normal; color: var(--muted); }
+.sym svg { display: block; width: 48px; height: 48px; }
+.step > em { position: static; display: inline-grid; place-items: center; width: 26px; height: 26px; margin-bottom: 8px; padding: 0; background: var(--button); color: var(--button-ink); font-size: 13px; }
+.ladder { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ladder span { min-width: 24px; padding: 0 6px; border-radius: 99px; background: var(--surface); color: var(--ink); text-align: center; font-weight: 600; }
+.call { font-size: 22px; font-weight: 700; letter-spacing: .02em; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.colour { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 99px; background: var(--soft); font-size: 12px; text-transform: capitalize; }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 6px 20px; font-size: 13px; }
+.keys div { display: flex; align-items: center; gap: 10px; }
+kbd { min-width: 52px; padding: 2px 8px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 7px; background: var(--soft); font: 600 12px var(--font); text-align: center; white-space: pre; }
+.rules .actions.sticky { position: sticky; bottom: 0; margin: 22px -30px 0; padding: 14px; background: var(--surface); border-top: 1px solid var(--line); }
+
+.example { margin-top: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; }
+.example > b, .player > b { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.player > b { color: var(--muted); }
+.groups { display: flex; flex-wrap: wrap; gap: 10px 26px; }
+.example figure { margin: 0; }
+.faces { display: flex; gap: 5px; }
+.faces svg { display: block; width: 66px; height: 96px; }
+.example figcaption { margin: 5px 0 12px; text-align: center; font-size: 12px; font-weight: 600; }
+.example p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.chips { margin-top: 12px; }
+
+/* Placing the drawn cards */
+.drawn { display: flex; gap: 10px; }
+.drawn .card, .card[draggable="true"] { cursor: grab; }
+.card .face { -webkit-user-drag: none; }
+.drop .card.empty, .drop .card:not(.small) { transition: outline-color .15s, transform .15s; }
+.dragging .stack.drop .card { outline: 2px dashed var(--accent); outline-offset: 4px; }
+.dragging .stack.drop.over .card { outline-style: solid; transform: scale(1.04); }
+.dragging #me .seat.drop { border: 1px dashed var(--accent); }
+.dragging #me .seat.drop.over { border-style: solid; box-shadow: inset 0 0 0 2px var(--accent); }
+#me .row.hand { padding-top: 20px; }
+
+/* Title: lower case, with the outline paper boat */
+h1.logo, h2.logo { display: flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--ink);
+  font: 400 19px var(--font); letter-spacing: .02em; text-transform: lowercase; }
+h1.logo svg { width: 26px; height: 26px; }
+h2.logo { justify-content: center; font-size: 22px; }
+h2.logo svg { width: 32px; height: 32px; }
+
+#menu { display: contents; }
+#menuBtn { display: none; }
+#themeBtn { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+#themeBtn svg { width: 32px; height: 32px; overflow: visible; }
+
+/* Light theme: a pale sea table, so the white edges of the cards and paper stand out */
+body.light {
+  --bg: #cfdde7; --bar: #cfdde7; --surface: #e6eef3; --soft: #f8fafb; --line: #b3c6d4; --ink: #0f2638; --muted: #3f5a6e;
+  --accent: #14629e; --button: #0f2638; --button-ink: #ffffff; --card-shadow: 0 6px 16px #0f263840;
+  --veil: #0f263866; --icon: none; }
+body.light .card .face { filter: none; }
+body.light .faces svg { filter: drop-shadow(0 3px 6px #0f263840); }
+/* The paper drawings are white, so in the light theme they sit on deep blue. */
+body.light .sym { display: block; padding: 5px; border-radius: 12px; background: #2c5878; }
+body.light .sym svg { width: 42px; height: 42px; }
+body.light .meter, body.light .ladder span { background-color: var(--line); }
+body.light .meter div { background: var(--accent); }
+
+/* The white paper boat needs a dark backing on the light theme. */
+h1.logo svg, h2.logo svg { width: 38px; height: 38px; }
+.logo .badge { fill: none; }
+body.light .logo .badge { fill: #17405f; }
+
+/* The theme button is just the paper sun or moon: no backing, even on hover. */
+#themeBtn { width: 38px; height: 38px; }
+header #themeBtn:hover { background: none; }
+#themeBtn:hover svg { transform: scale(1.12); }
+#themeBtn svg { transition: transform .2s; }
+
+/* ========== Phones and tablets ========== */
+body { height: 100vh; height: 100dvh; }
+header { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.keys { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+.card[data-drag] { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; }
+/* How many cards the deck still has. */
+.card.back .left { position: relative; align-self: flex-end; margin-bottom: 13px; font-size: 12px; font-weight: 600; }
+/* The cards under the top one: the same shape, each peeking out a little lower.
+   The space is always there, so nothing moves when a pile grows. */
+.stack { position: relative; isolation: isolate; }
+.edges { height: 9px; }
+.edges i { position: absolute; z-index: -1; left: 50%; top: 4px; width: var(--card); height: calc(var(--card) * 1.45); transform: translateX(-50%);
+  border-radius: calc(var(--card) * .09); background: #ededed; box-shadow: inset 0 0 0 1px #0004, 0 1px 2px #0003; }
+.edges i:nth-child(2) { z-index: -2; top: 8px; }
+.edges i:nth-child(3) { z-index: -3; top: 12px; box-shadow: inset 0 0 0 1px #0004, var(--card-shadow); }
+body.light .edges i { background: #fff; }
+/* Choosing a card from a searched pile or the revealed ones. */
+.choices { --card: 104px; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 18px 0; }
+.label.own { margin-top: 22px; text-align: center; }
+.row.own { --card: 76px; gap: 8px; margin: 8px 0 0; }
+/* A card on its way from the deck or a pile to a hand. */
+.card.flying { position: fixed; z-index: 50; margin: 0; pointer-events: none; }
+.card.ghost { position: fixed; z-index: 50; margin: 0; pointer-events: none; opacity: .92; transform: rotate(4deg); }
+
+@media (pointer: coarse) {
+  #prompt button, dialog button, header button { min-height: 40px; }
+}
+@media (hover: none) {
+  .card.click:not(.selected):hover { transform: none; }
+}
+
+/* Small screens in either direction: a slim header with a menu; panels and dialogs slide up from below. */
+@media (max-width: 640px), (max-height: 500px) {
+  body { min-height: 0; overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+  header { position: relative; z-index: 15; flex: none; gap: 2px; padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: 4px; border-bottom: 0; }
+  header h1.logo { margin: 0; gap: 0; font-size: 0; }
+  header h1.logo svg { width: 32px; height: 32px; }
+  #status { display: block; flex: 1; min-width: 0; margin: 0 0 0 10px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+  header button { min-height: 40px; padding: 6px 12px; }
+  #status span { display: none; }   /* your total is on your own panel */
+  #themeBtn, #menuBtn { width: 40px; height: 40px; padding: 0; }
+  #themeBtn svg { width: 30px; height: 30px; }
+  #menuBtn { display: grid; place-items: center; }
+  #menuBtn svg { width: 22px; height: 22px; fill: currentColor; }
+  #menu { position: absolute; top: calc(100% + 2px); right: 10px; display: none; flex-direction: column; min-width: 170px; padding: 6px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 50px #0008; }
+  #menu.open { display: flex; animation: appear .16s ease-out; }
+  #menu button { min-height: 46px; padding: 0 14px; border-radius: 11px; font-size: 15px; text-align: left; }
+
+  #drawer { position: fixed; z-index: 20; inset: auto 0 0; width: auto; max-height: 72dvh; padding: 0; background: none; }
+  #drawer::before { content: ""; position: fixed; z-index: -1; inset: 0; background: var(--veil); }
+  #drawer section { border-width: 1px 0 0; border-radius: 22px 22px 0 0; padding-bottom: max(14px, env(safe-area-inset-bottom)); animation: rise .24s cubic-bezier(.2, .8, .2, 1); }
+
+  dialog, dialog.rules { width: 100%; max-width: 100%; max-height: 90dvh; margin: auto 0 0; padding: 22px 18px max(18px, env(safe-area-inset-bottom));
+    border-width: 1px 0 0; border-radius: 24px 24px 0 0; box-shadow: none; }
+  dialog[open] { animation: rise .26s cubic-bezier(.2, .8, .2, 1); }
+  dialog.rules { padding-bottom: 0; }
+  dialog .actions { flex-wrap: nowrap; }
+  .choices { --card: min(104px, (100vw - 64px) / 3); gap: 10px; }
+  .row.own { --card: min(76px, (100vw - 62px) / 5); gap: 6px; }
+    dialog .actions button { flex: 1; min-height: 48px; padding: 8px 10px; white-space: nowrap; }
+  .rules .actions.sticky { margin: 18px -18px 0; padding: 10px 18px max(10px, env(safe-area-inset-bottom)); }
+  td, th { padding: 6px 4px; font-size: 12px; }
+}
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+@keyframes appear { from { transform: translateY(-6px); opacity: 0; } }
+
+/* Phone held upright, top to bottom: opponents, table, your cards, and the buttons by your thumb.
+   fit() in ui.js picks the card size, so nothing ever scrolls. */
+@media (max-width: 640px) {
+  main { display: flex; flex-direction: column; gap: 8px; padding: 4px 10px max(8px, env(safe-area-inset-bottom)); }
+  #opponents { flex: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  #opponents .seat { padding: 7px 10px; border-radius: 14px; }
+  #opponents .seat h3 { margin-bottom: 5px; font-size: 13px; }
+  #opponents .seat h3 span + span { font-size: 12px; white-space: nowrap; }
+  #opponents .row, #opponents .card { --mini: 27px; }
+  #opponents .row { flex-wrap: nowrap; min-height: 40px; gap: 0; }
+  #opponents .row .label { display: none; }
+  #opponents .row .label:only-child { display: inline; }
+  #opponents .label.played + .card { margin-left: 6px; }
+  #opponents .card.small:not(.back) + .card.small:not(.back) { margin-left: calc(var(--step) - 27px); }
+  #opponents .card.back + .card.back { margin-left: -15px; }
+
+  #table { display: contents; }
+  /* Four cards must fit side by side while you choose between the two you drew. */
+  #centre { --card: var(--pile); margin: auto 0; gap: 12px; }
+  .drawn { gap: 6px; }
+  #centre .card.click { box-shadow: 0 0 0 2px var(--accent), var(--card-shadow); }
+  #last { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  #me { flex: none; }
+  #me .seat { padding: 10px 12px; }
+  #me .seat h3 { margin-bottom: 6px; }
+  /* The points on one line; swipe it sideways when there are many. */
+  #me .seat > .row { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  #me .seat > .row::-webkit-scrollbar { display: none; }
+  .chip { flex: none; }
+  .mine { flex-direction: column; align-items: stretch; gap: 0; }
+  .mine .card { --mini: 27px; }
+  .played-group { display: flex; align-items: center; gap: 8px; max-width: 100%; margin-top: 8px; padding: 0; border: 0; }
+  .played-group .card + .card { margin-left: -6px; }
+  #me .row.hand { display: grid; justify-content: center; gap: 10px 0; width: 100%; min-height: 0; margin: 0; padding: 20px 0 2px; overflow: visible; }
+  #me .row.hand .card + .card { margin-left: 0; }
+
+  /* Always the same height, so nothing jumps when the buttons change. */
+  #prompt { flex: none; order: 1; align-content: flex-start; min-height: 98px; gap: 8px 6px; font-size: 14px; line-height: 1.35; }
+  #prompt span { flex: 1 0 100%; }
+  #prompt button { flex: 1 1 auto; min-height: 48px; padding: 8px 10px; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+}
+
+@media (max-width: 385px) { #prompt button { padding: 8px 6px; font-size: 13px; } }
+@media (max-width: 640px) and (max-height: 680px) {
+  main { gap: 6px; }
+  #last { display: none; }
+  #me .seat { padding: 8px 12px; }
+  .played-group { margin-top: 6px; }
+  #me .row.hand { padding-top: 16px; }
+}
+
+/* Phone held sideways: opponents down the side, everything fits the height. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 641px) {
+  main { display: grid; grid-template-columns: 160px minmax(0, 1fr); grid-template-rows: minmax(min-content, 1fr) auto; gap: 4px 8px; padding: 6px 8px; }
+  #opponents { grid-column: 1; grid-row: 1 / 3; grid-auto-flow: row; grid-auto-rows: minmax(min-content, 1fr); gap: 6px; padding: 0; }
+  #opponents .seat { display: flex; flex-direction: column; padding: 4px 8px; }
+  #opponents .seat h3 { margin-bottom: 2px; font-size: 12px; }
+  #opponents .row, #opponents .card { --mini: 24px; }
+  #opponents .row { flex: 1; min-height: 0; }
+  #opponents .row .label { display: none; }
+  #opponents .row .label:only-child { display: inline; }
+  #table { grid-column: 2; grid-row: 1; gap: 2px; }
+  #me { grid-column: 2; grid-row: 2; min-width: 0; }
+  #me .seat { padding: 4px 8px; }
+  #me .seat h3, #me .meter { display: none; }
+  #me .row.hand { padding-top: 12px; min-height: calc(var(--card) * 1.45 + 14px); }
+  #last { display: none; }
+  .stack { gap: 2px; }
+  #prompt { min-height: 30px; font-size: 13px; }
+}
+
+/* The boat starts on the same line as the players' names below it. The drawing has a little
+   empty space on its left, and on the light theme its square is what has to line up. */
+header { padding-left: max(31px, env(safe-area-inset-left)); padding-right: max(31px, env(safe-area-inset-right)); }
+body.light header h1.logo { margin-left: 4px; }
+@media (max-width: 640px) {
+  header { padding-left: max(13px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+  body.light header h1.logo { margin-left: 3px; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 641px) {
+  header { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+}
